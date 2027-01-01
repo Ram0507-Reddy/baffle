@@ -19,6 +19,7 @@ import (
 	"baffle/internal/canary"
 	"baffle/internal/challenge"
 	"baffle/internal/config"
+	"baffle/internal/ratelimit"
 	"baffle/internal/tarpit"
 	"baffle/internal/telemetry"
 )
@@ -29,6 +30,7 @@ type snapshot struct {
 	canaries       *canary.Manager
 	tarpit         *tarpit.Handler
 	gate           *challenge.Gate
+	limiter        *ratelimit.Limiter
 	log            *telemetry.Logger
 	trustedProxies []netip.Prefix
 	allowCIDRs     []netip.Prefix
@@ -92,6 +94,7 @@ func (h *Handler) Reload(cfg *config.Config, cm *canary.Manager, tp *tarpit.Hand
 		canaries:       cm,
 		tarpit:         tp,
 		gate:           challenge.NewGate(cfg.HMACSecret(), 3, 2*time.Hour),
+		limiter:        ratelimit.New(20, 40, cfg.Limits.MaxTrackedClients),
 		log:            log,
 		trustedProxies: config.ParsePrefixes(cfg.Server.TrustedProxies),
 		allowCIDRs:     config.ParsePrefixes(cfg.Server.AllowCIDRs),
@@ -130,6 +133,24 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if isAllowlisted(ip, s.allowCIDRs) || isVerifiedGoodBot(ip) {
 		s.rp.ServeHTTP(w, r)
 		return
+	}
+
+	// Built-in per-subnet token-bucket rate limit.
+	if !s.limiter.Allow(bucket, time.Now()) {
+		s.log.Emit(telemetry.Event{
+			Event:    "rate_limited",
+			Mode:     s.cfg.Server.Mode,
+			Decision: "rate_limited",
+			Score:    80,
+			ClientIP: ip,
+			Method:   r.Method,
+			Path:     r.URL.Path,
+		})
+		if s.cfg.Server.Mode == "enforce" {
+			w.Header().Set("Retry-After", "1")
+			http.Error(w, "Too Many Requests", http.StatusTooManyRequests)
+			return
+		}
 	}
 
 	// 1. Canary / Decoy Match (highest priority, zero upstream leakage).
