@@ -101,3 +101,21 @@ func TestConflictingContentLengthAndTERejected(t *testing.T) {
 		t.Fatalf("expected conflicting Content-Length to be stripped (-1), got %d", seenCL)
 	}
 }
+
+func TestTwoTierEvictionProtectsTrappedSubnets(t *testing.T) {
+	h, _, _ := newTestProxy(t, "enforce", nil, nil)
+	limits := config.LimitsConfig{MaxTrackedClients: 3, ClientTTLSeconds: 3600}
+
+	h.markTrapped("198.51.100.0/24", limits)
+	// Flood with untrapped noise beyond MaxTrackedClients.
+	for _, b := range []string{"203.0.113.0/24", "192.0.2.0/24", "10.0.1.0/24", "10.0.2.0/24"} {
+		h.classify(b, httptest.NewRequest(http.MethodGet, "/", nil), limits)
+	}
+
+	h.mu.Lock()
+	st, ok := h.clients["198.51.100.0/24"]
+	h.mu.Unlock()
+	if !ok || !st.trapped {
+		t.Fatalf("expected trapped subnet 198.51.100.0/24 to survive two-tier eviction")
+	}
+}

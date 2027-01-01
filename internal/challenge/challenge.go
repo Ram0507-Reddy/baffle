@@ -110,6 +110,7 @@ func (g *Gate) ServeChallenge(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Vary", "User-Agent, Cookie")
 	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, `<!doctype html><html><head><meta charset="utf-8"><title>Checking your browser...</title><meta http-equiv="refresh" content="8;url=%s"></head><body><p>Verifying request...</p><script>
