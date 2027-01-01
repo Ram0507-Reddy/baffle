@@ -80,15 +80,21 @@ docker compose up -d --build
 
 - `cmd/baffle/main.go` — CLI entrypoint, `ops_listen` isolation (`/healthz`, `/metrics`), `SIGHUP` reload.
 - `internal/config/` — `baffle.yaml` loader, defaults, and CIDR/URL validation.
-- `internal/proxy/` — reverse proxy (`Host` rewriting for Firebase/Vercel/Cloudflare), `atomic.Pointer` hot reload, `trusted_proxies` extraction, 7-signal classifier, `bots.go`.
-- `internal/canary/` — HMAC-SHA256 canary tokens, stable per-`(subnet, path)` minting, prefix zones, breadcrumb trap, replayable 64 KiB body scan.
-- `internal/challenge/` — stateless SHA-256 PoW challenge and signed `_session_chk` cookie gate.
+- `internal/proxy/` — reverse proxy (`Host` rewriting for Firebase/Vercel/Cloudflare), `atomic.Pointer` hot reload, `trusted_proxies` extraction, 7-signal classifier, `ja4h.go`, `bots.go`.
+- `internal/waf/` — inline WAF (SQLi, XSS, path traversal, SSRF, CMDi), method/size guardrails, baseline security response headers.
+- `internal/ratelimit/` — bounded per-subnet token-bucket rate limiter (`429 Too Many Requests`).
+- `internal/store/` — pluggable `BanStore` interface, persistent `FileStore`, stdlib RESP2 `RedisStore`, and `/api/blocklist.txt` export.
+- `internal/egress/` — `DialContext` egress/callback firewall blocking loopback, private, link-local, and metadata IP ranges.
+- `internal/pq/` — TLS 1.3 hybrid post-quantum key exchange (`X25519MLKEM768`) config helper.
+- `internal/canary/` — HMAC-SHA256 canary tokens, stable per-`(subnet, path)` minting, prefix zones, breadcrumb trap, replayable 64 KiB body scan, XML-RPC poisoning & gzip amplification (`poison.go`), MCP/kubeconfig/DNS canaries (`nonhttp.go`).
+- `internal/challenge/` — stateless SHA-256 PoW challenge, signed `_session_chk` cookie gate, and CSS-load browser proof (`cssproof.go`).
 - `internal/tarpit/` — deterministic HTML/JSON generator, embedded Markov chain (`markov.go`), `O(1)` FIFO drip queue (`fifo.go`).
-- `internal/telemetry/` — JSONL logger, SSRF-safe webhooks with throttling + circuit breaker, Slack/Discord/Teams embeds (`webhook.go`), Prometheus `/metrics`.
+- `internal/telemetry/` — JSONL logger, SSRF-safe webhooks with throttling + circuit breaker, Slack/Discord/Teams embeds (`webhook.go`), env-configured SMTP email alerts (`email.go`), Fail2Ban formatter (`fail2ban.go`), Prometheus `/metrics`.
 - `internal/control/` — API-key-protected multi-tenant control plane foundation (`/api/tenants`).
 - `edge/` — Cloudflare Worker (`worker.js`, `wrangler.toml`) and drop-in script (`guard.js`).
 - `website/` — static brutalist landing page deployed at `baffle-antiai.web.app`.
 - `Dockerfile`, `docker-compose.yml`, `deploy/baffle.service` — container and systemd deployment files.
+- `SETUP.md` — step-by-step setup guide covering every deployment method.
 
 ---
 
