@@ -3,5 +3,5 @@ main = "worker.js"
 compatibility_date = "2026-01-01"
 
 [vars]
-UPSTREAM_URL = "https://your-app.web.app"
+UPSTREAM_URL = "https://techwithshriram.web.app"
 MODE = "monitor" # monitor | enforce
