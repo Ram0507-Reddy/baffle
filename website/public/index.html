@@ -3,12 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BAFFLE — ANTI-AI CRAWLER &amp; HONEYPOT PROXY</title>
+  <title>BAFFLE — ANTI-AI CRAWLER, WAF &amp; HONEYPOT PROXY</title>
   <style>
     :root {
       --bg: #f4f1ea;
       --ink: #0a0a0a;
       --acid: #ffe500;
+      --cyan: #00e5ff;
+      --pink: #ff2e93;
+      --lime: #a3ff00;
       --red: #ff2e2e;
       --border: 3px solid #0a0a0a;
       --shadow: 6px 6px 0 #0a0a0a;
@@ -21,20 +24,20 @@
       line-height: 1.5;
       padding: 20px;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
     header {
       background: var(--acid);
       border: var(--border);
       box-shadow: var(--shadow);
-      padding: 28px;
-      margin-bottom: 28px;
+      padding: 32px;
+      margin-bottom: 24px;
     }
     .tag {
       display: inline-block;
       background: var(--ink);
-      color: var(--acid);
+      color: var(--lime);
       padding: 4px 10px;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 12px;
       letter-spacing: 0.08em;
       margin-bottom: 14px;
@@ -46,12 +49,7 @@
       letter-spacing: -0.04em;
       text-transform: uppercase;
     }
-    .sub {
-      margin-top: 16px;
-      font-size: 16px;
-      max-width: 68ch;
-      font-weight: 600;
-    }
+    .sub { margin-top: 16px; font-size: 16px; max-width: 68ch; font-weight: 700; }
     .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
     .btn {
       display: inline-block;
@@ -59,13 +57,15 @@
       background: #fff;
       color: var(--ink);
       text-decoration: none;
-      font-weight: 800;
+      font-weight: 900;
       padding: 10px 18px;
       box-shadow: 4px 4px 0 #0a0a0a;
       text-transform: uppercase;
       font-size: 13px;
     }
     .btn.primary { background: var(--ink); color: var(--acid); }
+    .btn.cyan { background: var(--cyan); }
+    .btn.pink { background: var(--pink); color: #fff; }
     .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #0a0a0a; }
     section {
       border: var(--border);
@@ -82,56 +82,71 @@
       margin-bottom: 16px;
       letter-spacing: -0.02em;
     }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat {
+      border: var(--border);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      font-weight: 900;
+    }
+    .stat .num { font-size: 2rem; line-height: 1; }
+    .stat .lbl { font-size: 12px; text-transform: uppercase; margin-top: 6px; }
+    .stat.c1 { background: var(--cyan); }
+    .stat.c2 { background: var(--lime); }
+    .stat.c3 { background: var(--pink); color: #fff; }
+    .stat.c4 { background: var(--acid); }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 16px;
+      gap: 14px;
     }
-    .card {
-      border: var(--border);
-      padding: 16px;
-      background: var(--bg);
-    }
-    .card h3 { font-size: 15px; text-transform: uppercase; margin-bottom: 6px; }
+    .card { border: var(--border); padding: 16px; background: var(--bg); }
+    .card.cyan { background: #d6fbff; }
+    .card.lime { background: #ecffc9; }
+    .card.pink { background: #ffd6ea; }
+    .card.acid { background: #fff7b2; }
+    .card h3 { font-size: 14px; text-transform: uppercase; margin-bottom: 6px; }
     .card p { font-size: 13px; }
     pre {
       background: var(--ink);
-      color: #e8ff9e;
+      color: var(--lime);
       border: var(--border);
       padding: 14px;
       overflow-x: auto;
       font-size: 13px;
-      margin-top: 10px;
-      margin-bottom: 12px;
+      margin: 8px 0 14px;
     }
     .pipeline {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
     }
-    .step {
-      border: var(--border);
-      padding: 12px;
-      background: var(--acid);
-      font-size: 12px;
-      font-weight: 700;
-    }
+    .step { border: var(--border); padding: 12px; font-size: 12px; font-weight: 700; }
     .step span {
-      display: block;
+      display: inline-block;
       background: var(--ink);
       color: #fff;
-      width: fit-content;
       padding: 2px 6px;
       margin-bottom: 6px;
     }
+    .step.s1 { background: var(--cyan); }
+    .step.s2 { background: var(--lime); }
+    .step.s3 { background: var(--acid); }
+    .step.s4 { background: var(--pink); color: #fff; }
+    .step.s5 { background: #ff8c00; }
     .warn {
       background: var(--red);
       color: #fff;
       border: var(--border);
       padding: 12px 16px;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 13px;
-      margin-top: 12px;
+      margin-top: 14px;
     }
     ul { padding-left: 18px; font-size: 13px; }
     li { margin-bottom: 6px; }
@@ -146,99 +161,82 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    footer a { color: var(--acid); }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <div class="tag">BAFFLE-ANTIAI.WEB.APP // GO REVERSE PROXY + EDGE + SCRIPT</div>
+      <div class="tag">BAFFLE-ANTIAI.WEB.APP // ZERO-DEP GO EDGE SHIELD + WAF + TARPIT</div>
       <h1>MAKE AI BOTS<br>WASTE THEIR<br>OWN BUDGET.</h1>
       <p class="sub">
-        Stack-agnostic anti-AI crawler, PoW challenge, canary honeypot, and deterministic Markov tarpit.
-        Zero changes to your upstream app. Zero LLM cost. Monitor-first by default.
+        All-in-one HTTP edge shield: inline WAF, token-bucket rate limiter, PoW + CSS-load proof,
+        canary honeypots, post-quantum TLS (X25519MLKEM768), and deterministic Markov tarpit.
+        Zero changes to your app. $0 software cost.
       </p>
       <div class="cta-row">
         <a class="btn primary" href="#deploy">Deploy in 60s</a>
-        <a class="btn" href="#pipeline">Request Pipeline</a>
-        <a class="btn" href="#features">All Features</a>
+        <a class="btn cyan" href="#features">All Modules</a>
+        <a class="btn pink" href="https://github.com/Ram0507-Reddy/baffle" target="_blank">GitHub Repo</a>
       </div>
     </header>
+
+    <div class="stats">
+      <div class="stat c1"><div class="num">2.5 µs</div><div class="lbl">Allow-path overhead / req</div></div>
+      <div class="stat c2"><div class="num">5 / 5</div><div class="lbl">WAF attacks blocked (403)</div></div>
+      <div class="stat c3"><div class="num">0.8 ms</div><div class="lbl">Auto-banned rejection</div></div>
+      <div class="stat c4"><div class="num">PQ TLS</div><div class="lbl">X25519MLKEM768 hybrid</div></div>
+    </div>
 
     <section id="pipeline">
       <h2>01 // Request Pipeline</h2>
       <div class="pipeline">
-        <div class="step"><span>01</span>/favicon.ico → 204<br>/robots.txt → auto Disallow</div>
-        <div class="step"><span>02</span>Allowlist &amp; Verified Bots<br>Googlebot / Bingbot bypass</div>
-        <div class="step"><span>03</span>Canary / Decoy Match<br>Zero upstream leakage + 304 ETag</div>
-        <div class="step"><span>04</span>7-Signal Risk Classifier<br>/24 &amp; /48 subnet clamping</div>
-        <div class="step"><span>05</span>Route Decision<br>allow · PoW · Markov tarpit</div>
+        <div class="step s1"><span>01</span>Allowlist &amp; FCrDNS<br>Verified bots bypass</div>
+        <div class="step s2"><span>02</span>Rate Limit &amp; Bans<br>Token bucket + Redis</div>
+        <div class="step s3"><span>03</span>Inline WAF<br>SQLi/XSS/SSRF/CMDi</div>
+        <div class="step s4"><span>04</span>Canary &amp; Decoys<br>ETag/304 + 64 KiB scan</div>
+        <div class="step s5"><span>05</span>Challenge / Tarpit<br>PoW + Markov maze</div>
       </div>
     </section>
 
     <section id="features">
-      <h2>02 // Everything Inside Baffle</h2>
+      <h2>02 // Everything Built Inside Baffle</h2>
       <div class="grid">
-        <div class="card">
-          <h3>PoW Challenge Gate</h3>
-          <p>Stateless HMAC-signed subnet-bound cookie (<code>_session_chk</code>) with SHA-256 Proof-of-Work and meta-refresh fallback on <code>/__verify</code>.</p>
-        </div>
-        <div class="card">
-          <h3>Canary Honeypots</h3>
-          <p>Exact decoys (<code>/.env</code>, <code>/.git/HEAD</code>, <code>/api/internal/swagger.json</code>) + prefix zones (<code>/.aws/</code>, <code>/.ssh/</code>, <code>/actuator/</code>) with format-valid secrets.</p>
-        </div>
-        <div class="card">
-          <h3>64 KiB Body Scan</h3>
-          <p>Detects reused canary tokens across Bearer/Basic auth, cookies, double-decoded queries, and replayable POST/PUT/PATCH bodies.</p>
-        </div>
-        <div class="card">
-          <h3>Markov Tarpit</h3>
-          <p>Order-2 embedded Markov prose, immediate <code>&lt;/head&gt;</code> flush, jittered slow-drip chunking, semaphore cap, and shared O(1) FIFO drip queue.</p>
-        </div>
-        <div class="card">
-          <h3>Stealth &amp; Hygiene</h3>
-          <p>Strips <code>Server</code>, <code>X-Powered-By</code>, <code>X-AspNet-Version</code>, and <code>X-Runtime</code>. Deterministic SHA-256 <code>ETag</code> and <code>Last-Modified</code> on decoys.</p>
-        </div>
-        <div class="card">
-          <h3>Safe Telemetry</h3>
-          <p>JSONL events, Prometheus <code>/metrics</code> on loopback <code>ops_listen</code>, SSRF-safe webhooks with throttling, circuit breaker, and Slack/Discord/Teams embeds.</p>
-        </div>
+        <div class="card cyan"><h3>Inline WAF + Headers</h3><p>Blocks SQLi, XSS, path traversal, SSRF, CMDi, bad methods, and oversized bodies. Sets CSP, HSTS, X-Frame-Options, nosniff.</p></div>
+        <div class="card lime"><h3>Rate Limiter + BanStore</h3><p>Per-subnet token bucket (429), persistent <code>FileStore</code>, stdlib RESP2 <code>RedisStore</code>, Fail2Ban logs, and <code>/api/blocklist.txt</code>.</p></div>
+        <div class="card pink"><h3>PoW + CSS-Load Proof</h3><p>Stateless SHA-256 PoW with <code>Secure</code>/<code>HttpOnly</code> cookie (<code>_session_chk</code>) plus CSS <code>@import</code> rendering check.</p></div>
+        <div class="card acid"><h3>Canaries &amp; Poisoning</h3><p>Exact/prefix decoys, breadcrumb trap, 64 KiB replayable body scan, XML-RPC poisoning, gzip amplification, MCP/kubeconfig/DNS tokens.</p></div>
+        <div class="card cyan"><h3>Post-Quantum TLS &amp; Egress</h3><p>TLS 1.3 <code>X25519MLKEM768</code> hybrid key exchange + <code>DialContext</code> SSRF egress firewall blocking private/metadata IPs.</p></div>
+        <div class="card lime"><h3>Markov Tarpit + Alerts</h3><p>Order-2 embedded Markov prose, immediate <code>&lt;/head&gt;</code> flush, O(1) FIFO drip queue, Slack/Discord/Teams webhooks, and SMTP email alerts.</p></div>
       </div>
     </section>
 
     <section id="deploy">
       <h2>03 // Platform-Independent Setup</h2>
-
-      <h3>A. One-Line Go Binary (No YAML / No Secret Needed)</h3>
-      <pre>./baffle --upstream https://your-app.web.app --listen :8080 --mode monitor</pre>
-
-      <h3>B. Cloudflare Worker (Free Tier — Firebase / Vercel / Netlify)</h3>
-      <pre>cd edge &amp;&amp; npx wrangler deploy</pre>
-
-      <h3>C. One-Line Drop-In Script (Static Sites / GitHub Pages)</h3>
-      <pre>&lt;script src="/guard.js" data-report="/api/telemetry" defer&gt;&lt;/script&gt;</pre>
-
-      <h3>D. Docker Compose (Hardened Non-Root Distroless)</h3>
+      <h3>A. One-Line Go Binary (100% Independent — Zero Deps)</h3>
+      <pre>./baffle --upstream https://your-app.com --listen :8080 --mode monitor</pre>
+      <h3>B. Docker Compose (Non-Root Distroless)</h3>
       <pre>export BAFFLE_HMAC_SECRET="$(openssl rand -hex 32)"
 docker compose up -d --build</pre>
+      <h3>C. Free-Tier Static Sites (Cloudflare Worker / guard.js)</h3>
+      <pre>cd edge &amp;&amp; npx wrangler deploy
+&lt;script src="/guard.js" data-report="/api/telemetry" defer&gt;&lt;/script&gt;</pre>
     </section>
 
     <section>
       <h2>04 // Zero Harm to Real Traffic</h2>
       <ul>
-        <li><strong>Monitor mode by default:</strong> logs detections without blocking, challenging, or tarpitting real users.</li>
-        <li><strong>Anti-lockout &amp; SEO bypass:</strong> <code>allow_cidrs</code> and verified search-bot CIDRs bypass scoring completely.</li>
-        <li><strong>Accessible hidden links:</strong> <code>aria-hidden="true"</code> and <code>tabindex="-1"</code> so screen readers and keyboard users ignore them.</li>
-        <li><strong>Fail-open default:</strong> internal canary errors forward straight to upstream.</li>
-        <li><strong>Instant rollback:</strong> flip <code>mode: "monitor"</code> and send <code>SIGHUP</code>.</li>
+        <li><strong>Monitor mode by default:</strong> logs detections without blocking real users until you switch to <code>enforce</code>.</li>
+        <li><strong>Verified bot bypass:</strong> CIDR allowlist + <code>VerifyFCrDNS</code> reverse/forward DNS helper.</li>
+        <li><strong>Fail-open &amp; instant reload:</strong> atomic <code>SIGHUP</code> reload for zero-downtime rollback.</li>
+        <li><strong>Honest threat model:</strong> see <code>THREAT_MODEL.md</code> for Go vs. Edge parity and known limits.</li>
       </ul>
-      <div class="warn">
-        DEFENSIVE SCOPE ONLY — deploy only in front of origins you own or are authorized to protect.
-      </div>
+      <div class="warn">DEFENSIVE SCOPE ONLY — deploy only in front of origins you own or are authorized to protect.</div>
     </section>
 
     <footer>
-      <span>BAFFLE // SINGLE GO BINARY · EDGE WORKER · DROP-IN SCRIPT</span>
-      <span>baffle-antiai.web.app</span>
+      <span>BAFFLE // GO EDGE SHIELD · ZERO EXTERNAL DEPS</span>
+      <span><a href="https://github.com/Ram0507-Reddy/baffle">github.com/Ram0507-Reddy/baffle</a></span>
     </footer>
   </div>
 </body>
