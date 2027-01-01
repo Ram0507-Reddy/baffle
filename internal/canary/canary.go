@@ -233,8 +233,14 @@ func (m *Manager) IsReused(r *http.Request) (string, bool) {
 		}
 	}
 
-	// Bounded replayable POST/PUT/PATCH body prefix scan.
-	if r.Body != nil && r.Body != http.NoBody && (r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch) {
+	// Bounded replayable POST/PUT/PATCH body prefix scan (skip multipart/binary streams).
+	ct := strings.ToLower(r.Header.Get("Content-Type"))
+	skipBody := strings.HasPrefix(ct, "multipart/") ||
+		strings.HasPrefix(ct, "image/") ||
+		strings.HasPrefix(ct, "video/") ||
+		strings.HasPrefix(ct, "audio/") ||
+		strings.HasPrefix(ct, "application/octet-stream")
+	if !skipBody && r.Body != nil && r.Body != http.NoBody && (r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch) {
 		prefix, err := io.ReadAll(io.LimitReader(r.Body, int64(m.maxBodyBytes)))
 		if err == nil && len(prefix) > 0 {
 			r.Body = struct {

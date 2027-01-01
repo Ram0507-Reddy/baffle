@@ -81,7 +81,7 @@ func (g *Gate) VerifyPoW(challenge, nonce string) bool {
 }
 
 // MintPassCookie returns a signed bypass cookie bound to clientBucket.
-func (g *Gate) MintPassCookie(clientBucket string, now time.Time) *http.Cookie {
+func (g *Gate) MintPassCookie(clientBucket string, now time.Time, secure bool) *http.Cookie {
 	nonce := make([]byte, 6)
 	_, _ = rand.Read(nonce)
 	exp := now.Add(g.ttl).Unix()
@@ -92,6 +92,7 @@ func (g *Gate) MintPassCookie(clientBucket string, now time.Time) *http.Cookie {
 		Value:    val,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   secure,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(g.ttl.Seconds()),
 	}
@@ -132,7 +133,8 @@ func (g *Gate) HandlePass(w http.ResponseWriter, r *http.Request, clientBucket s
 		http.Error(w, "invalid challenge", http.StatusForbidden)
 		return
 	}
-	http.SetCookie(w, g.MintPassCookie(clientBucket, time.Now().UTC()))
+	secure := r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+	http.SetCookie(w, g.MintPassCookie(clientBucket, time.Now().UTC(), secure))
 	http.Redirect(w, r, redir, http.StatusFound)
 }
 

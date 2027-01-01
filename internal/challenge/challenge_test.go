@@ -10,7 +10,10 @@ import (
 
 func TestMintAndVerifyPassCookie(t *testing.T) {
 	g := NewGate([]byte("test-secret-32-bytes-minimum-key!"), 2, time.Hour)
-	c := g.MintPassCookie("203.0.113.0/24", time.Now().UTC())
+	c := g.MintPassCookie("203.0.113.0/24", time.Now().UTC(), true)
+	if !c.Secure || !c.HttpOnly {
+		t.Fatalf("expected Secure and HttpOnly on pass cookie")
+	}
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.AddCookie(c)
