@@ -110,3 +110,9 @@ go build ./cmd/baffle
 ## Security Scope
 
 Defensive use only: deploy Baffle only in front of web applications you own or are authorized to protect.
+
+## Docs
+- [SETUP.md](SETUP.md) — step-by-step setup for every deployment method
+- [ARCHITECTURE.md](ARCHITECTURE.md) — 12-stage request pipeline and module map
+- [THREAT_MODEL.md](THREAT_MODEL.md) — what Baffle stops, honest limits, and Go vs. Edge parity
+- [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md) — ordering, concurrency, and validation checklist
