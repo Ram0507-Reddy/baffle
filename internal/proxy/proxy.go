@@ -20,8 +20,10 @@ import (
 	"baffle/internal/challenge"
 	"baffle/internal/config"
 	"baffle/internal/ratelimit"
+	"baffle/internal/store"
 	"baffle/internal/tarpit"
 	"baffle/internal/telemetry"
+	"baffle/internal/waf"
 )
 
 type snapshot struct {
@@ -31,6 +33,7 @@ type snapshot struct {
 	tarpit         *tarpit.Handler
 	gate           *challenge.Gate
 	limiter        *ratelimit.Limiter
+	bans           store.BanStore
 	log            *telemetry.Logger
 	trustedProxies []netip.Prefix
 	allowCIDRs     []netip.Prefix
@@ -80,6 +83,7 @@ func (h *Handler) Reload(cfg *config.Config, cm *canary.Manager, tp *tarpit.Hand
 		resp.Header.Del("X-Powered-By")
 		resp.Header.Del("X-AspNet-Version")
 		resp.Header.Del("X-Runtime")
+		waf.ApplySecurityHeaders(resp.Header)
 		if cfg.Canary.InjectHTMLLink {
 			return injectHiddenLink(resp)
 		}
@@ -95,6 +99,7 @@ func (h *Handler) Reload(cfg *config.Config, cm *canary.Manager, tp *tarpit.Hand
 		tarpit:         tp,
 		gate:           challenge.NewGate(cfg.HMACSecret(), 3, 2*time.Hour),
 		limiter:        ratelimit.New(20, 40, cfg.Limits.MaxTrackedClients),
+		bans:           store.NewFileStore("", 3, 24*time.Hour),
 		log:            log,
 		trustedProxies: config.ParsePrefixes(cfg.Server.TrustedProxies),
 		allowCIDRs:     config.ParsePrefixes(cfg.Server.AllowCIDRs),
@@ -149,6 +154,48 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if s.cfg.Server.Mode == "enforce" {
 			w.Header().Set("Retry-After", "1")
 			http.Error(w, "Too Many Requests", http.StatusTooManyRequests)
+			return
+		}
+	}
+
+	// Persistent auto-ban check.
+	if s.bans != nil && s.bans.IsBanned(bucket, time.Now().UTC()) {
+		if s.cfg.Server.Mode == "enforce" {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+	}
+
+	// Method & request-size guardrails.
+	if !waf.CheckMethod(r.Method) {
+		if s.cfg.Server.Mode == "enforce" {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+	}
+	if waf.IsBodyTooLarge(r, 10<<20) {
+		if s.cfg.Server.Mode == "enforce" {
+			http.Error(w, "Payload Too Large", http.StatusRequestEntityTooLarge)
+			return
+		}
+	}
+
+	// Inline WAF inspection (SQLi, XSS, path traversal, SSRF, CMDi).
+	if ruleID, hit := waf.Inspect(r); hit {
+		if s.bans != nil {
+			s.bans.RecordViolation(bucket, time.Now().UTC())
+		}
+		s.log.Emit(telemetry.Event{
+			Event:    "waf_hit:" + ruleID,
+			Mode:     s.cfg.Server.Mode,
+			Decision: "blocked",
+			Score:    90,
+			ClientIP: ip,
+			Method:   r.Method,
+			Path:     r.URL.Path,
+		})
+		if s.cfg.Server.Mode == "enforce" {
+			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}
 	}
