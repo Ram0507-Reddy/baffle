@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -32,6 +33,7 @@ type Logger struct {
 	out         io.Writer
 	webhookURL  string
 	webhookSafe bool
+	emailCfg    EmailConfig
 	client      *http.Client
 
 	maxPerMin   int
@@ -60,6 +62,7 @@ func NewLogger(out io.Writer, webhookURL string, maxPerMin, maxFailures int) *Lo
 		out:         out,
 		webhookURL:  webhookURL,
 		webhookSafe: IsSafeWebhookURL(webhookURL),
+		emailCfg:    LoadEmailConfigFromEnv(),
 		client:      &http.Client{Timeout: 3 * time.Second},
 		maxPerMin:   maxPerMin,
 		maxFailures: maxFailures,
@@ -100,12 +103,17 @@ func (l *Logger) Emit(ev Event) {
 	_, _ = l.out.Write(append(line, '\n'))
 	l.mu.Unlock()
 
-	if l.webhookSafe && !l.disabled.Load() && (ev.Event == "canary_hit" || ev.Event == "canary_reuse") {
-		if l.allowAlert(ev.CanaryID) {
-			if body, err := FormatWebhookPayload(l.webhookURL, ev); err == nil {
-				go l.dispatchWebhook(body)
-			} else {
-				go l.dispatchWebhook(line)
+	if ev.Event == "canary_hit" || ev.Event == "canary_reuse" || strings.HasPrefix(ev.Event, "waf_hit:") || ev.Event == "rate_limited" {
+		if l.allowAlert(ev.ClientIP + "|" + ev.Event) {
+			if l.webhookSafe && !l.disabled.Load() {
+				if body, err := FormatWebhookPayload(l.webhookURL, ev); err == nil {
+					go l.dispatchWebhook(body)
+				} else {
+					go l.dispatchWebhook(line)
+				}
+			}
+			if l.emailCfg.Enabled() {
+				go func(e Event) { _ = SendEmailAlert(l.emailCfg, e) }(ev)
 			}
 		}
 	}
