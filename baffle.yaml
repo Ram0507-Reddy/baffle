@@ -1,0 +1,45 @@
+server:
+  listen: ":8080"
+  ops_listen: "127.0.0.1:9090" # isolate /healthz and /metrics on loopback
+  upstream: "http://127.0.0.1:3000"
+  mode: "monitor" # monitor | enforce
+  read_header_timeout_ms: 5000
+  trusted_proxies: []
+  allow_cidrs: []
+
+limits:
+  max_concurrent_tarpit_streams: 2048
+  max_tarpit_bytes_per_stream: 1048576
+  max_tracked_clients: 50000
+  max_issued_canaries: 100000
+  client_ttl_seconds: 3600
+  max_body_scan_bytes: 65536
+
+canary:
+  hmac_secret_env: "BAFFLE_HMAC_SECRET"
+  inject_html_link: true
+  decoys:
+    - path: "/.env"
+      template: "dotenv"
+    - path: "/.git/HEAD"
+      template: "git_head"
+    - path: "/api/internal/swagger.json"
+      template: "openapi_decoy"
+  prefix_zones:
+    - "/.git/"
+    - "/.aws/"
+    - "/.ssh/"
+    - "/actuator/"
+    - "/wp-admin/"
+
+tarpit:
+  enabled: true
+  drip_interval_ms: 750
+  drip_jitter_ms: 250
+  chunk_bytes: 512
+  links_per_page: 18
+
+alerts:
+  webhook_url: ""
+  max_alerts_per_minute: 5
+  max_webhook_failures: 5

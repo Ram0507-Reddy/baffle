@@ -1,0 +1,6 @@
+open source/
+baffle.exe
+baffle
+*.log
+.firebase/
+.env

@@ -1,0 +1,22 @@
+[Unit]
+Description=Baffle Anti-AI Crawler & Honeypot Reverse Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=baffle
+Group=baffle
+EnvironmentFile=-/etc/baffle/env
+ExecStart=/usr/local/bin/baffle -config /etc/baffle/baffle.yaml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3s
+LimitNOFILE=1000000
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
