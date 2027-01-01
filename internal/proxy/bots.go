@@ -1,6 +1,8 @@
 package proxy
 
 import (
+	"context"
+	"net"
 	"net/netip"
 	"strings"
 )
@@ -35,6 +37,39 @@ func isVerifiedGoodBot(ipStr string) bool {
 		return false
 	}
 	return inPrefixes(addr.Unmap(), verifiedBotPrefixes)
+}
+
+// VerifyFCrDNS performs forward-confirmed reverse DNS verification (PTR -> A/AAAA)
+// against allowed domain suffixes (e.g. ".googlebot.com", ".search.msn.com").
+func VerifyFCrDNS(ctx context.Context, ipStr string, allowedSuffixes []string) bool {
+	resolver := net.DefaultResolver
+	names, err := resolver.LookupAddr(ctx, ipStr)
+	if err != nil || len(names) == 0 {
+		return false
+	}
+	for _, name := range names {
+		clean := strings.TrimSuffix(strings.ToLower(name), ".")
+		matched := false
+		for _, sfx := range allowedSuffixes {
+			if strings.HasSuffix(clean, strings.ToLower(sfx)) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			continue
+		}
+		addrs, err := resolver.LookupHost(ctx, clean)
+		if err != nil {
+			continue
+		}
+		for _, a := range addrs {
+			if a == ipStr {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // BuildRobotsTxt appends Disallow directives for decoy prefix zones so compliant
